@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+docs/deck.html
+assets/banners/*.html
+tmp/

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KSA Workforce Planning, HR Ops &amp; Training ROI Analytics | Abdulaziz Alharbi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E293B'/%3E%3Cpath d='M8 22L13 10L17 18L21 12L25 22' stroke='%231D4ED8' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <meta name="description" content="5,000-Employee Nitaqat Saudization Tracker, 3-Year Retirement Horizon &amp; Conflict-Free Training Placement.">
+  <meta property="og:image" content="assets/banners/workforce-social-banner-1280x640.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-top">
+          <h1 class="brand-title" id="appTitle">KSA Workforce Planning, HR Ops &amp; Training ROI Analytics</h1>
+          <span class="pill-badge" id="syntheticBadge">Illustrative / Synthetic KSA Dataset</span>
+        </div>
+        <p class="brand-sub" id="appSubtitle">5,000-Employee Nitaqat Saudization Tracker, 3-Year Retirement Cliff &amp; Conflict-Free Training Placement</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="btnFlashReport">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span data-i18n="btnFlashReport">HR &amp; OD Executive Brief</span>
+        </button>
+        <a class="btn btn-outline-light" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="btnDeck">10-Slide HR ROI Deck (PDF)</span>
+        </a>
+        <button type="button" class="btn btn-outline-light" id="btnLangToggle">العربية</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="answer-banner">
+      <div class="answer-kicker" data-i18n="answerFirstLabel">ANSWER-FIRST WORKFORCE &amp; TRAINING BRIEF</div>
+      <p class="answer-text" id="answerText">Loading...</p>
+    </section>
+
+    <section class="filter-bar">
+      <div class="filter-group">
+        <label for="filterRegion" data-i18n="filterRegion">KSA Region</label>
+        <select id="filterRegion"></select>
+      </div>
+      <div class="filter-group">
+        <label for="filterBand" data-i18n="filterBand">Nitaqat Band</label>
+        <select id="filterBand"></select>
+      </div>
+      <div class="filter-group" style="flex:1;min-width:190px;">
+        <label for="filterSearch" data-i18n="filterSearch">Search regions...</label>
+        <input id="filterSearch" type="search">
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnResetFilters" data-i18n="resetFilters">Reset Filters</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="overview" data-i18n="tabOverview">Overview &amp; Training ROI</button>
+      <button type="button" class="tab-btn" data-tab="nitaqat" data-i18n="tabNitaqat">Saudization &amp; Nitaqat</button>
+      <button type="button" class="tab-btn" data-tab="retirement" data-i18n="tabRetirement">Retirement Cost Avoidance</button>
+      <button type="button" class="tab-btn" data-tab="placement" data-i18n="tabPlacement">Conflict Solver &amp; Simulator</button>
+      <button type="button" class="tab-btn" data-tab="methodology" data-i18n="tabMethodology">Methodology &amp; Context</button>
+    </nav>
+
+    <section class="tab-panel active" id="tab-overview">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><h2 class="card-title" data-i18n="secWaterfall"></h2><p class="card-sub" data-i18n="secWaterfallSub"></p></div></div>
+          <div class="chart-box" id="waterfallChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2 class="card-title" data-i18n="secWaveLoads"></h2><p class="card-sub" data-i18n="secWaveLoadsSub"></p></div></div>
+          <div class="chart-box" id="waveLoadsChart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-nitaqat">
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title" data-i18n="nitaqatTitle"></h2><p class="card-sub" data-i18n="nitaqatSub"></p></div></div>
+        <div class="chart-box" id="nitaqatChart"></div>
+      </div>
+      <div class="card"><div class="table-wrap" id="nitaqatTable"></div></div>
+    </section>
+
+    <section class="tab-panel" id="tab-retirement">
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title" data-i18n="retireTitle"></h2><p class="card-sub" data-i18n="retireSub"></p></div></div>
+        <div class="table-wrap" id="familiesRetireTable"></div>
+      </div>
+      <div class="card"><div class="table-wrap" id="regionsRetireTable"></div></div>
+    </section>
+
+    <section class="tab-panel" id="tab-placement">
+      <div class="card">
+        <div class="region-visual-strip">
+          <div><h3 data-i18n="visualBannerTitle"></h3><p data-i18n="visualBannerSub"></p></div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="assets/workforce-diorama.jpg" alt="Regional Academies Conceptual Visual" style="width:96px;height:54px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,0.28);">
+            <span class="pill-badge">Conceptual Visual</span>
+          </div>
+        </div>
+        <div class="card-head"><div><h2 class="card-title" data-i18n="simTitle"></h2><p class="card-sub" data-i18n="simSub"></p></div></div>
+        <div style="margin-bottom:8px;font-size:12px;font-weight:700;" data-i18n="simPresets"></div>
+        <div class="preset-row">
+          <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="base" data-i18n="presetBaseline"></button>
+          <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="bal" data-i18n="presetBalanced"></button>
+          <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="plat" data-i18n="presetPlatinum"></button>
+        </div>
+        <div class="sim-controls-grid">
+          <div class="control-box"><div class="control-head"><label for="slSaudi" data-i18n="slSaudi"></label><span class="num badge badge-sapphire" id="slSaudiVal">74%</span></div><input id="slSaudi" type="range" min="60" max="82" step="1" value="74"></div>
+          <div class="control-box"><div class="control-head"><label for="slCutoff" data-i18n="slCutoff"></label><span class="num badge badge-sapphire" id="slCutoffVal">36 mo</span></div><input id="slCutoff" type="range" min="12" max="36" step="12" value="36"></div>
+          <div class="control-box"><div class="control-head"><label for="slLift" data-i18n="slLift"></label><span class="num badge badge-sapphire" id="slLiftVal">22%</span></div><input id="slLift" type="range" min="0" max="40" step="2" value="22"></div>
+          <div class="control-box" style="display:flex;align-items:center;gap:10px;"><input id="chkSolver" type="checkbox" checked style="width:18px;height:18px;"><label for="chkSolver" data-i18n="slSolver" style="font-weight:600;cursor:pointer;"></label></div>
+        </div>
+      </div>
+      <div class="grid-2-eq">
+        <div class="card"><div class="table-wrap" id="simCompareTable"></div></div>
+        <div class="card"><div class="table-wrap" id="conflictPairsTable"></div></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-methodology">
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" data-i18n="methTitle"></h2></div>
+          <ul id="formulaList" style="margin:0;padding-inline-start:20px;display:grid;gap:8px;color:var(--muted);"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" id="authorCardTitle"></h2></div>
+          <div class="conceptual-card">
+            <img src="assets/hero-workforce-riyadh.jpg" alt="Riyadh Corporate Atrium Conceptual Visual">
+            <span class="conceptual-tag">Conceptual Visual</span>
+          </div>
+          <p id="authorSummary" style="margin-top:0;"></p>
+          <p id="disclaimerBox" style="padding:10px 12px;background:var(--surface-alt);border-radius:6px;font-size:12.5px;color:var(--muted);"></p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+            <a class="btn btn-primary btn-sm" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener" data-i18n="btnDeck"></a>
+            <a class="btn btn-ghost btn-sm" href="https://abdulaziz-auqab.github.io/project/" target="_blank" rel="noopener">Portfolio</a>
+            <a class="btn btn-ghost btn-sm" href="mailto:abdulaziz.au.alharbi@gmail.com">abdulaziz.au.alharbi@gmail.com</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="footerDisclaimer"></span>
+    <span>Abdulaziz Auqab Alharbi · abdulaziz.au.alharbi@gmail.com · +966 54 527 2673</span>
+  </footer>
+
+  <div class="modal-backdrop" id="flashModal"><div class="modal-card" id="flashModalContent"></div></div>
+  <div class="chart-tooltip" id="chartTooltip" role="tooltip" aria-hidden="true"></div>
+
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
