@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent" data-i18n="skipToMain">Skip to main content</a>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -24,19 +26,51 @@
       </div>
       <div class="topbar-actions">
         <button type="button" class="btn btn-primary" id="btnFlashReport">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span data-i18n="btnFlashReport">HR &amp; OD Executive Brief</span>
         </button>
         <a class="btn btn-outline-light" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-i18n="btnDeck">10-Slide HR ROI Deck (PDF)</span>
         </a>
+        <button type="button" class="btn btn-outline-light" id="btnThemeToggle">Dark Mode</button>
         <button type="button" class="btn btn-outline-light" id="btnLangToggle">العربية</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
+  <div class="trust-bar" aria-label="Data Provenance & Exports">
+    <div class="trust-inner">
+      <div class="trust-meta">
+        <span><span class="trust-dot" aria-hidden="true"></span><span id="trustUpdated">Last updated: 2026-12-13</span></span>
+        <span id="trustSource">Source: Illustrative / Synthetic KSA Dataset (5,000 Staff · 250 Units)</span>
+        <span id="trustCadence">Cadence: Quarterly HR Ops SteerCo · Nitaqat &amp; LMS</span>
+      </div>
+      <div class="trust-downloads">
+        <a class="dl-pill" id="btnExportCsv" href="#" download="ksa_workforce_regions_snapshot.csv">Download CSV</a>
+        <a class="dl-pill" href="data/workforce_dataset.json" download="workforce_dataset.json">Download JSON</a>
+        <a class="dl-pill" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener">HR ROI PDF</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="container" id="mainContent">
+    <section class="globe-stage" aria-label="Interactive 3D KSA Workforce Network">
+      <div id="earthGlobe"></div>
+      <div class="globe-overlay-top">
+        <div class="globe-caption">
+          <h2 data-i18n="globeTitle">3D KSA Workforce &amp; Academies Map (10 Regions)</h2>
+          <p data-i18n="globeSub">Click any regional city pin to filter Nitaqat compliance, retirement cliff, and conflict-free placements.</p>
+        </div>
+        <div class="globe-controls">
+          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewHeader" data-i18n="viewHorizon">KSA Horizon</button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewKsa" data-i18n="viewKsa">Zoom KSA</button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewGlobe" data-i18n="viewGlobe">Full Globe</button>
+        </div>
+      </div>
+      <div class="globe-foot" data-i18n="globeAttribution">WebGL2 Globe · NASA Blue/Black Marble · Natural Earth · OpenStreetMap (ODbL)</div>
+    </section>
+
     <section class="answer-banner">
       <div class="answer-kicker" data-i18n="answerFirstLabel">ANSWER-FIRST WORKFORCE &amp; TRAINING BRIEF</div>
       <p class="answer-text" id="answerText">Loading...</p>
@@ -60,14 +94,14 @@
       </div>
     </section>
 
-    <section class="kpi-grid" id="kpiGrid"></section>
+    <section class="kpi-grid" id="kpiGrid" aria-label="Key Workforce Metrics"></section>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="overview" data-i18n="tabOverview">Overview &amp; Training ROI</button>
-      <button type="button" class="tab-btn" data-tab="nitaqat" data-i18n="tabNitaqat">Saudization &amp; Nitaqat</button>
-      <button type="button" class="tab-btn" data-tab="retirement" data-i18n="tabRetirement">Retirement Cost Avoidance</button>
-      <button type="button" class="tab-btn" data-tab="placement" data-i18n="tabPlacement">Conflict Solver &amp; Simulator</button>
-      <button type="button" class="tab-btn" data-tab="methodology" data-i18n="tabMethodology">Methodology &amp; Context</button>
+    <nav class="tabs" role="tablist" aria-label="Dashboard Sections">
+      <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-tab="overview" data-i18n="tabOverview">Overview &amp; Training ROI</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="nitaqat" data-i18n="tabNitaqat">Saudization &amp; Nitaqat</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="retirement" data-i18n="tabRetirement">Retirement Cost Avoidance</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="placement" data-i18n="tabPlacement">Conflict Solver &amp; Simulator</button>
+      <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="methodology" data-i18n="tabMethodology">Methodology &amp; Context</button>
     </nav>
 
     <section class="tab-panel active" id="tab-overview">
@@ -75,11 +109,44 @@
         <div class="card">
           <div class="card-head"><div><h2 class="card-title" data-i18n="secWaterfall"></h2><p class="card-sub" data-i18n="secWaterfallSub"></p></div></div>
           <div class="chart-box" id="waterfallChart"></div>
+          <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span data-i18n="unitSarM">Unit: SAR Millions</span></div>
         </div>
         <div class="card">
           <div class="card-head"><div><h2 class="card-title" data-i18n="secWaveLoads"></h2><p class="card-sub" data-i18n="secWaveLoadsSub"></p></div></div>
           <div class="chart-box" id="waveLoadsChart"></div>
+          <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span>Unit: Seats &amp; Unit Clashes</span></div>
         </div>
+      </div>
+
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head"><div><h2 class="card-title" data-i18n="secNitaqatGauge">Nitaqat Saudization Compliance Speedometer</h2><p class="card-sub" data-i18n="secNitaqatGaugeSub"></p></div></div>
+          <div class="chart-box" id="nitaqatGaugeChart"></div>
+          <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span>Platinum Band Threshold: 75%+</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h2 class="card-title" data-i18n="secRetireCliff">36-Month Retirement Cliff &amp; Avoidable Waste</h2><p class="card-sub" data-i18n="secRetireCliffSub"></p></div>
+            <div class="horizon-group" role="group" aria-label="Retirement Cutoff Window">
+              <button type="button" class="btn btn-ghost btn-sm cutoff-btn" data-cutoff="12">12M</button>
+              <button type="button" class="btn btn-ghost btn-sm cutoff-btn" data-cutoff="24">24M</button>
+              <button type="button" class="btn btn-ghost btn-sm cutoff-btn active-pill" data-cutoff="36">36M</button>
+            </div>
+          </div>
+          <div class="chart-box" id="retireCliffChart"></div>
+          <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span>Cumulative Exits vs. Redirected Spend</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title" data-i18n="secFamilyMatrix">Job Family Headcount, Saudization &amp; Retirement Exposure</h2><p class="card-sub" data-i18n="secFamilyMatrixSub"></p></div></div>
+        <div class="chart-box" id="familyMatrixChart"></div>
+        <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span>6 Functional Families · 5,000 Staff</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h2 class="card-title" data-i18n="secOverviewTable">Regional Nitaqat &amp; Succession Priority Scorecard</h2><p class="card-sub" data-i18n="secOverviewTableSub"></p></div></div>
+        <div class="table-wrap" id="overviewTable"></div>
       </div>
     </section>
 
@@ -109,7 +176,7 @@
           </div>
         </div>
         <div class="card-head"><div><h2 class="card-title" data-i18n="simTitle"></h2><p class="card-sub" data-i18n="simSub"></p></div></div>
-        <div style="margin-bottom:8px;font-size:12px;font-weight:700;" data-i18n="simPresets"></div>
+        <div style="margin-bottom:8px;font-size:var(--p-fs-xs);font-weight:700;" data-i18n="simPresets"></div>
         <div class="preset-row">
           <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="base" data-i18n="presetBaseline"></button>
           <button type="button" class="btn btn-ghost btn-sm preset-btn" data-preset="bal" data-i18n="presetBalanced"></button>
@@ -132,7 +199,7 @@
       <div class="grid-2-eq">
         <div class="card">
           <div class="card-head"><h2 class="card-title" data-i18n="methTitle"></h2></div>
-          <ul id="formulaList" style="margin:0;padding-inline-start:20px;display:grid;gap:8px;color:var(--muted);"></ul>
+          <ul id="formulaList" style="margin:0;padding-inline-start:20px;display:grid;gap:8px;color:var(--s-muted);font-size:var(--p-fs-sm);"></ul>
         </div>
         <div class="card">
           <div class="card-head"><h2 class="card-title" id="authorCardTitle"></h2></div>
@@ -140,8 +207,8 @@
             <img src="assets/hero-workforce-riyadh.jpg" alt="Riyadh Corporate Atrium Conceptual Visual">
             <span class="conceptual-tag">Conceptual Visual</span>
           </div>
-          <p id="authorSummary" style="margin-top:0;"></p>
-          <p id="disclaimerBox" style="padding:10px 12px;background:var(--surface-alt);border-radius:6px;font-size:12.5px;color:var(--muted);"></p>
+          <p id="authorSummary" style="margin-top:0;font-size:var(--p-fs-sm);"></p>
+          <p id="disclaimerBox" style="padding:10px 12px;background:var(--s-surface-alt);border-radius:6px;font-size:var(--p-fs-xs);color:var(--s-muted);"></p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
             <a class="btn btn-primary btn-sm" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener" data-i18n="btnDeck"></a>
             <a class="btn btn-ghost btn-sm" href="https://abdulaziz-auqab.github.io/project/" target="_blank" rel="noopener">Portfolio</a>
@@ -161,6 +228,7 @@
   <div class="chart-tooltip" id="chartTooltip" role="tooltip" aria-hidden="true"></div>
 
   <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/earth-hero.js"></script>
   <script src="js/data.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
