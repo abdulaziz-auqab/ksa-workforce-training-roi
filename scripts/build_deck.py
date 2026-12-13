@@ -120,6 +120,183 @@ def svg_wave_comparison(base: dict, raw: dict) -> str:
     return "".join(out)
 
 
+def svg_harvey(pct: int, size: int = 15, color: str = "#1D4ED8") -> str:
+    r = size / 2 - 1.5
+    cx = cy = size / 2
+    inner = f'<circle cx="{cx}" cy="{cy}" r="{r:.1f}" fill="#FFFFFF" stroke="{color}" stroke-width="1.4"/>'
+    if pct >= 100:
+        inner = f'<circle cx="{cx}" cy="{cy}" r="{r:.1f}" fill="{color}" stroke="{color}" stroke-width="1.4"/>'
+    elif pct == 75:
+        inner += f'<path d="M{cx},{cy} L{cx},{cy-r} A{r},{r} 0 1,1 {cx-r},{cy} Z" fill="{color}"/>'
+    elif pct == 50:
+        inner += f'<path d="M{cx},{cy} L{cx},{cy-r} A{r},{r} 0 0,1 {cx},{cy+r} Z" fill="{color}"/>'
+    elif pct == 25:
+        inner += f'<path d="M{cx},{cy} L{cx},{cy-r} A{r},{r} 0 0,1 {cx+r},{cy} Z" fill="{color}"/>'
+    return f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}" style="vertical-align:middle;display:inline-block;">{inner}</svg>'
+
+
+def svg_waterfall_mini(base: dict) -> str:
+    steps = base["waterfall"]
+    labels = {
+        "grossBudget": "Gross",
+        "avoidedWaste": "Retire",
+        "netBudget": "Net",
+        "continuityGain": "Cont.",
+        "reallocationGain": "Uplift",
+        "totalValue": "ROI",
+    }
+    max_v = max(52.0, base["kpis"]["grossTrainM"] * 1.15)
+    w, h = 380, 175
+    pl, pr, pt, pb = 14, 12, 22, 28
+    cw, ch = w - pl - pr, h - pt - pb
+    sw = cw / len(steps)
+    bw = 36
+
+    def yp(v):
+        return pt + ch - (max(0.0, v) / max_v) * ch
+
+    out = [f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;display:block;">']
+    for idx, st in enumerate(steps):
+        x = pl + idx * sw + (sw - bw) / 2
+        y_top = yp(max(st["start"], st["end"]))
+        y_bot = yp(min(st["start"], st["end"]))
+        bh = max(4.0, y_bot - y_top)
+        fill = "#1E293B" if st["type"] == "total" else ("#1D4ED8" if st["type"] == "subtotal" else ("#B45309" if st["type"] == "delta" else "#059669"))
+        out.append(f'<rect x="{x:.1f}" y="{y_top:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{fill}"/>')
+        txt = f'{st["value"]:.1f}M' if st["type"] in ("total", "subtotal", "final") else (f'-{abs(st["value"]):.1f}M' if st["value"] < 0 else f'+{st["value"]:.1f}M')
+        tc = "#0F172A" if st["type"] in ("total", "subtotal") else ("#92400E" if st["type"] == "delta" else "#047857")
+        out.append(f'<text x="{x+bw/2:.1f}" y="{y_top-5:.1f}" text-anchor="middle" font-size="8.5" font-weight="700" fill="{tc}">{txt}</text>')
+        out.append(f'<text x="{x+bw/2:.1f}" y="{h-10}" text-anchor="middle" font-size="8.5" font-weight="600" fill="#475569">{e(labels[st["key"]])}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def svg_workforce_sankey(base: dict) -> str:
+    regs = base["regions"]
+    cut = base["simParams"]["retireCutoffMonths"]
+    band_meta = [
+        ("Platinum (75%+)", "Platinum", "#047857"),
+        ("High Green (68–74%)", "High Green", "#1D4ED8"),
+        ("Mid Green (60–67%)", "Mid Green", "#92400E"),
+        ("Low Green (<60%)", "Low Green", "#B91C1C"),
+    ]
+    b_data = []
+    for lbl, bname, col in band_meta:
+        lst = [r for r in regs if r["nitaqatBand"] == bname]
+        if not lst:
+            continue
+        bud = sum(r["trainingBudgetM"] for r in lst)
+        hc = sum(r["headcount"] for r in lst)
+        waste = sum(r["retireWaste12mM"] if cut == 12 else (r["retireWaste24mM"] if cut == 24 else r["retireWaste36mM"]) for r in lst)
+        act = max(0.0, bud - waste)
+        b_data.append({"lbl": lbl, "bname": bname, "col": col, "bud": bud, "act": act, "waste": waste, "hc": hc})
+
+    tot_bud = max(1.0, sum(b["bud"] for b in b_data))
+    tot_act = sum(b["act"] for b in b_data)
+    tot_waste = sum(b["waste"] for b in b_data)
+
+    w, h = 920, 210
+    lx, mx, rx, nw = 185, 460, 725, 18
+    scale = 148.0 / tot_bud
+
+    b_pos = {}
+    cy = 14.0
+    for b in b_data:
+        bh = max(18.0, b["bud"] * scale)
+        b_pos[b["bname"]] = {"y": cy, "h": bh, "cur": cy, "b": b}
+        cy += bh + 13.0
+
+    mid_nodes = [
+        {"key": "act", "label": "Active Talent Training", "val": tot_act, "col": "#1D4ED8"},
+        {"key": "waste", "label": "Pre-Retirement Gated", "val": tot_waste, "col": "#92400E"},
+    ]
+    m_pos = {}
+    cy = 20.0
+    for m in mid_nodes:
+        bh = max(20.0, m["val"] * scale)
+        m_pos[m["key"]] = {"y": cy, "h": bh, "inCur": cy, "outCur": cy, "m": m}
+        cy += bh + 22.0
+
+    out_nodes = [
+        {"key": "opt", "label": "Optimized Upskilling Pool", "val": tot_act, "col": "#1D4ED8"},
+        {"key": "redir", "label": "Redirected Handover Pool", "val": tot_waste, "col": "#047857"},
+    ]
+    o_pos = {}
+    cy = 20.0
+    for o in out_nodes:
+        bh = max(20.0, o["val"] * scale)
+        o_pos[o["key"]] = {"y": cy, "h": bh, "cur": cy, "o": o}
+        cy += bh + 22.0
+
+    def ribbon(x0, y0, h0, x1, y1, h1, col, op=0.30):
+        mx1, mx2 = x0 + (x1 - x0) * 0.45, x1 - (x1 - x0) * 0.45
+        return f'<path d="M{x0:.1f},{y0:.1f} C{mx1:.1f},{y0:.1f} {mx2:.1f},{y1:.1f} {x1:.1f},{y1:.1f} L{x1:.1f},{y1+h1:.1f} C{mx2:.1f},{y1+h1:.1f} {mx1:.1f},{y0+h0:.1f} {x0:.1f},{y0+h0:.1f} Z" fill="{col}" fill-opacity="{op}"/>'
+
+    out = [f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;display:block;">']
+    for b in b_data:
+        bp = b_pos[b["bname"]]
+        for mkey, val, col in [("act", b["act"], "#1D4ED8"), ("waste", b["waste"], "#92400E")]:
+            if val <= 0.05:
+                continue
+            mp = m_pos[mkey]
+            rh = max(2.5, val * scale)
+            out.append(ribbon(lx + nw, bp["cur"], rh, mx, mp["inCur"], rh, col))
+            bp["cur"] += rh
+            mp["inCur"] += rh
+
+    for mkey, okey, col in [("act", "opt", "#1D4ED8"), ("waste", "redir", "#047857")]:
+        mp, op = m_pos[mkey], o_pos[okey]
+        out.append(ribbon(mx + nw, mp["outCur"], mp["h"], rx, op["cur"], op["h"], col))
+
+    for b in b_data:
+        bp = b_pos[b["bname"]]
+        out.append(f'<rect x="{lx}" y="{bp["y"]:.1f}" width="{nw}" height="{bp["h"]:.1f}" rx="4" fill="{b["col"]}"/>')
+        out.append(f'<text x="{lx-8}" y="{bp["y"]+bp["h"]/2-2:.1f}" text-anchor="end" font-size="9.5" font-weight="700" fill="#0F172A">{e(b["lbl"])}</text>')
+        out.append(f'<text x="{lx-8}" y="{bp["y"]+bp["h"]/2+10:.1f}" text-anchor="end" font-size="8.5" fill="#475569">SAR {b["bud"]:.1f}M ({b["hc"]} HC)</text>')
+
+    for m in mid_nodes:
+        mp = m_pos[m["key"]]
+        my = mp["y"] + mp["h"] / 2
+        out.append(f'<rect x="{mx}" y="{mp["y"]:.1f}" width="{nw}" height="{mp["h"]:.1f}" rx="4" fill="{m["col"]}"/>')
+        out.append(f'<rect x="{mx+nw/2-78:.1f}" y="{my-14:.1f}" width="156" height="28" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#CBD5E1"/>')
+        out.append(f'<text x="{mx+nw/2}" y="{my-2:.1f}" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0F172A">{e(m["label"])}</text>')
+        out.append(f'<text x="{mx+nw/2}" y="{my+9:.1f}" text-anchor="middle" font-size="8.8" font-weight="700" fill="{m["col"]}">SAR {m["val"]:.1f}M ({round(m["val"]/tot_bud*100)}%)</text>')
+
+    for o in out_nodes:
+        op = o_pos[o["key"]]
+        oy = op["y"] + op["h"] / 2
+        out.append(f'<rect x="{rx}" y="{op["y"]:.1f}" width="{nw}" height="{op["h"]:.1f}" rx="4" fill="{o["col"]}"/>')
+        out.append(f'<text x="{rx+nw+8}" y="{oy-2:.1f}" text-anchor="start" font-size="9.5" font-weight="700" fill="#0F172A">{e(o["label"])}</text>')
+        out.append(f'<text x="{rx+nw+8}" y="{oy+10:.1f}" text-anchor="start" font-size="9" font-weight="700" fill="{o["col"]}">SAR {o["val"]:.1f}M ({round(o["val"]/tot_bud*100)}%)</text>')
+
+    out.append("</svg>")
+    return "".join(out)
+
+
+def svg_chevrons() -> str:
+    w, h = 920, 48
+    waves = [
+        ("WAVE 1 · DAYS 1–30", "Activate Retirement Gate & Clash Solver", "#1D4ED8"),
+        ("WAVE 2 · DAYS 31–60", "Reallocate to Regional Saudi Academies", "#0F172A"),
+        ("WAVE 3 · DAYS 61–90", "Scale Platinum Band & LMS Audit", "#047857"),
+    ]
+    cw, gap, tip = 296, 12, 16
+    out = [f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;display:block;margin-bottom:8px;">']
+    for idx, (tag, sub, col) in enumerate(waves):
+        x = idx * (cw + gap)
+        pts = (
+            f"{x},0 {x+cw},0 {x+cw+tip},{h/2} {x+cw},{h} {x},{h}"
+            if idx == 0 else
+            f"{x},0 {x+cw},0 {x+cw+tip},{h/2} {x+cw},{h} {x},{h} {x+tip},{h/2}"
+        )
+        out.append(f'<polygon points="{pts}" fill="{col}"/>')
+        tx = x + (22 if idx == 0 else 32)
+        out.append(f'<text x="{tx}" y="19" font-size="10" font-weight="700" fill="#FFFFFF">{e(tag)}</text>')
+        out.append(f'<text x="{tx}" y="35" font-size="9.5" fill="#E2E8F0">{e(sub)}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
 def slide_wrap(num: int, tag: str, title: str, subtitle: str, body: str) -> str:
     return f"""
     <section class="slide">
@@ -151,18 +328,18 @@ def build_deck():
     regs_ret = sorted(base["regions"], key=lambda x: x["retire36m"], reverse=True)[:7]
     sample_pairs = base["placement"]["pairs"][:6]
 
-    hero_img = (ROOT / "assets" / "hero-workforce-riyadh.jpg").resolve().as_uri()
-    diorama_img = (ROOT / "assets" / "workforce-diorama.jpg").resolve().as_uri()
+    hero_img = (ROOT / "assets" / "earth-ksa-capture.jpg").resolve().as_uri()
+    diorama_img = (ROOT / "assets" / "earth-ksa-capture.jpg").resolve().as_uri()
 
     # Slide 1: Cover
     s1 = f"""
     <section class="slide cover">
-      <img class="cover-bg" src="{hero_img}" alt="Conceptual Visual: Riyadh executive workplace">
+      <img class="cover-bg" src="{hero_img}" alt="Conceptual Visual: Zoomed KSA Satellite Workforce Atlas">
       <div class="cover-veil"></div>
       <div class="cover-inner">
-        <div class="pill">HR Operations &amp; Workforce Transformation Diagnostic · Synthetic Benchmark</div>
+        <div class="pill">HR OPERATIONS &amp; WORKFORCE TRANSFORMATION DIAGNOSTIC · ILLUSTRATIVE SYNTHETIC KSA DATASET</div>
         <h1>KSA Workforce Planning,<br>HR Ops &amp; Training ROI Analytics</h1>
-        <p class="cover-lead">Executive SteerCo Deck: Closing Nitaqat gaps, gating 3-year retirement training waste, and eliminating 97 branch leadership scheduling clashes across 5,000 synthetic staff.</p>
+        <p class="cover-lead">Executive SteerCo Deck: Closing Nitaqat gaps, gating 3-year retirement training waste, and eliminating {bk['baseConflicts']} branch leadership scheduling clashes across 5,000 synthetic staff.</p>
         <div class="cover-kpis">
           <div class="ck"><div class="l">Synthetic Staff</div><div class="v">5,000</div></div>
           <div class="ck"><div class="l">Saudization Baseline</div><div class="v">{bk['saudiPct']}%</div></div>
@@ -171,40 +348,64 @@ def build_deck():
         </div>
         <div class="cover-foot">
           <div>Prepared by <strong>Abdulaziz Auqab Alharbi</strong> · Business Administration Graduate · KSA Operations, PMO &amp; Analytics</div>
-          <div>Illustrative / Synthetic KSA Dataset (Seed 203003) · Conceptual Visual</div>
+          <div>Illustrative / Synthetic KSA Dataset (Seed 203003) · Conceptual Visual · WebGL2 KSA Satellite Atlas</div>
         </div>
       </div>
     </section>
     """
 
-    # Slide 2: Executive Summary
+    # Slide 2: Executive Tear Sheet
     s2 = slide_wrap(
-        2, "Answer-First Executive Brief",
-        f"Gating Pre-Retirement Training & Resolving 97 Clashes Generates SAR {bk['totalEconomicBenefitM']:.1f}M ROI Impact",
-        "Simultaneous Nitaqat acceleration, retirement cost-avoidance, and continuity-safe scheduling transform a SAR 45.3M training budget.",
+        2, "Executive Tear Sheet · Answer-First",
+        f"Gating Pre-Retirement Training & Resolving {bk['baseConflicts']} Clashes Generates SAR {bk['totalEconomicBenefitM']:.1f}M ROI Impact",
+        f"Simultaneous Nitaqat acceleration, retirement cost-avoidance, and continuity-safe scheduling transform a SAR {bk['grossTrainM']:.1f}M training budget.",
         f"""
         <div class="grid-3">
-          <div class="stat-box navy"><div class="sl">Nitaqat Compliance</div><div class="sv">{bk['saudiPct']}% ({bk['overallBand']})</div><p>Requires {bk['hiresPlatinum']} targeted Saudi hires across 10 regions to reach 75% Platinum parity.</p></div>
-          <div class="stat-box gold"><div class="sl">Retirement Cost-Avoidance</div><div class="sv">SAR {bk['avoidedRetireWasteM']:.2f}M</div><p>{bk['retire36m']} staff retire within 36 months; gating non-mandatory courses funds reskilling.</p></div>
-          <div class="stat-box green"><div class="sl">Conflict-Free Placement</div><div class="sv">{bk['baseConflicts']} &rarr; {bk['postConflicts']}</div><p>Deterministic wave-balancing resolves every Manager/Deputy overlap (SAR {bk['conflictContinuitySavingsM']:.2f}M saved).</p></div>
+          <div class="stat-box navy" style="padding:13px 16px;"><div class="sl">Nitaqat Compliance</div><div class="sv" style="font-size:23px;margin:4px 0;">{bk['saudiPct']}% ({bk['overallBand']})</div><p style="font-size:12px;">Requires {bk['hiresPlatinum']} targeted Saudi hires across 10 regions for 75% Platinum.</p></div>
+          <div class="stat-box gold" style="padding:13px 16px;"><div class="sl">Retirement Cost-Avoidance</div><div class="sv" style="font-size:23px;margin:4px 0;">SAR {bk['avoidedRetireWasteM']:.2f}M</div><p style="font-size:12px;">{bk['retire36m']} staff retire within 36m; gating non-mandatory courses funds reskilling.</p></div>
+          <div class="stat-box green" style="padding:13px 16px;"><div class="sl">Conflict-Free Placement</div><div class="sv" style="font-size:23px;margin:4px 0;">{bk['baseConflicts']} &rarr; {bk['postConflicts']}</div><p style="font-size:12px;">Wave-balancing resolves every Manager/Deputy clash (SAR {bk['conflictContinuitySavingsM']:.2f}M saved).</p></div>
         </div>
-        <div class="callout">
-          <strong>SteerCo Mandate:</strong> Freeze long-horizon specialized certifications for 36-month exit cohorts unless mission-critical, deploy automated deputy wave offsetting ahead of Q1 enrollment, and channel freed budget into high-Green regions (Jeddah, Jazan, Northern Borders).
+        <div style="display:grid;grid-template-columns:1.1fr 1.05fr 1fr;gap:14px;margin-top:12px;flex:1;">
+          <div class="chart-card" style="padding:13px 15px;">
+            <strong style="color:#0F172A;font-size:13.5px;">SCQA Framing</strong>
+            <ul style="margin:8px 0 0;padding-left:16px;font-size:12px;color:#334155;line-height:1.5;">
+              <li><strong>Situation:</strong> 5,000 staff across 10 KSA regions and 250 leadership units ({bk['saudiPct']}% Saudization).</li>
+              <li><strong>Complication:</strong> {bk['retire36m']} staff exit in 36m (SAR {bk['avoidedRetireWasteM']:.1f}M sunk risk) and {bk['baseConflicts']} unit pairs clash.</li>
+              <li><strong>Question:</strong> How do we maximize training ROI &amp; Nitaqat without extra capex?</li>
+              <li><strong>Answer:</strong> Gate exit-cohort certs, stagger deputies, and reallocate savings to academy hiring waves.</li>
+            </ul>
+          </div>
+          <div class="chart-card" style="padding:13px 15px;display:flex;flex-direction:column;justify-content:space-between;">
+            <strong style="color:#0F172A;font-size:13.5px;">Executive Tear Sheet · ROI Bridge</strong>
+            {svg_waterfall_mini(base)}
+            <div style="font-size:11.5px;color:#475569;border-top:1px solid #E2E8F0;padding-top:6px;">Redirected spend + continuity protection yields <strong>{bk['trainingRoiPct']}% net ROI</strong>.</div>
+          </div>
+          <div class="chart-card" style="padding:13px 15px;">
+            <strong style="color:#0F172A;font-size:13.5px;">Top 3 SteerCo Mandates</strong>
+            <ul style="margin:8px 0 0;padding-left:16px;font-size:12px;color:#334155;line-height:1.5;">
+              <li><strong>1. Activate 36m Gate:</strong> Lock specialist certifications for near-retirement cohorts to protect SAR {bk['avoidedRetireWasteM']:.2f}M.</li>
+              <li><strong>2. Mandate Solver Pre-Q1:</strong> Auto-stagger all 250 Manager/Deputy units into orthogonal waves.</li>
+              <li><strong>3. Fund Regional Academies:</strong> Channel redirected budget into Jeddah, Tabuk &amp; Eastern Province.</li>
+            </ul>
+          </div>
         </div>
         """
     )
 
-    # Slide 3: Training ROI Waterfall
+    # Slide 3: Training Budget & Nitaqat Sankey + Financial Bridge
     s3 = slide_wrap(
-        3, "Financial & ROI Bridge",
-        f"SAR {bk['avoidedRetireWasteM']:.1f}M Avoided Waste + SAR {bk['conflictContinuitySavingsM']:.1f}M Continuity + SAR {bk['productivityGainM']:.1f}M Lift",
-        "Waterfall bridge linking HR gating and scheduling automation directly to P&L budget productivity.",
+        3, "Budget Flow Sankey · ROI Bridge",
+        f"Sankey attribution separates SAR {bk['avoidedRetireWasteM']:.1f}M gated pre-retirement spend to amplify SAR {bk['totalEconomicBenefitM']:.1f}M ROI",
+        "Tracing SAR 45.3M across Nitaqat bands into active upskilling pools vs. redirected knowledge-handover cohorts.",
         f"""
-        <div class="chart-card">{svg_waterfall(base)}</div>
-        <div class="grid-3" style="margin-top:12px;">
+        <div class="chart-card" style="padding:10px 14px;">
+          <div style="font-size:12.5px;font-weight:700;color:#0F172A;margin-bottom:4px;">End-to-End Training Budget &amp; Nitaqat Flow (SAR Millions · HC)</div>
+          {svg_workforce_sankey(base)}
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
           <div class="mini-note"><strong>SAR {bk['grossTrainM']:.1f}M Gross Budget:</strong> Baseline allocation across 5,000 synthetic staff (~SAR 9.1K/employee).</div>
-          <div class="mini-note"><strong>SAR {bk['netOptimizedBudgetM']:.1f}M Net Budget:</strong> Post-retirement gate allocation redirected to high-tenure talent.</div>
-          <div class="mini-note"><strong>{bk['trainingRoiPct']}% Effective ROI:</strong> Combined SAR {bk['totalEconomicBenefitM']:.1f}M value divided over optimized spend.</div>
+          <div class="mini-note"><strong>SAR {bk['netOptimizedBudgetM']:.1f}M Net Optimized:</strong> Active post-retirement gate allocation lifting upskilling +{base['simParams']['reallocationLiftPct']}%.</div>
+          <div class="mini-note"><strong>SAR {bk['totalEconomicBenefitM']:.1f}M Total ROI ({bk['trainingRoiPct']}%):</strong> Avoided waste + {bk['baseConflicts']} resolved clashes + productivity gain.</div>
         </div>
         """
     )
@@ -223,8 +424,8 @@ def build_deck():
         <div class="two-col" style="grid-template-columns:1.35fr 0.85fr;">
           <div class="chart-card">{svg_nitaqat_bars(base)}</div>
           <div class="diorama-panel">
-            <img src="{diorama_img}" alt="Conceptual Visual: Workforce regional planning diorama" style="width:100%;height:190px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;">
-            <div style="font-size:11px;color:#64748B;margin:6px 0 10px;">Conceptual Visual · KSA Multi-Region Workforce Allocation</div>
+            <img src="{diorama_img}" alt="Conceptual Visual: KSA Satellite Regional Academies" style="width:100%;height:190px;object-fit:cover;border-radius:8px;border:1px solid #CBD5E1;">
+            <div style="font-size:11px;color:#64748B;margin:6px 0 10px;">Conceptual Visual · KSA Regional Academies &amp; Satellite Atlas</div>
             <div class="callout" style="margin-top:0;">
               <strong>Hiring Priority:</strong> Focusing new Saudi intake in Jeddah (+222), Tabuk (+154), Eastern Province (+150), Asir (+144), Jazan (+120), and Riyadh (+118) unlocks Platinum status across 80% of the network.
             </div>
@@ -256,27 +457,41 @@ def build_deck():
         """
     )
 
-    # Slide 6: Conflict-Free Training Placement Solver
+    # Slide 6: Conflict-Free Training Placement Solver & HR Ops Maturity Scorecard (Harvey Balls)
     pair_rows = "".join(
         f"<tr><td>{e(p['unitId'])}</td><td>{e(p['region_en'])}</td><td>W{p['baselineMgrWave']}</td>"
         f"<td style='color:#B91C1C;font-weight:700;'>W{p['baselineDepWave']} (Clash)</td>"
         f"<td style='color:#047857;font-weight:700;'>W{p['assignedDepWave']} (Offset)</td></tr>"
-        for p in [x for x in base["placement"]["pairs"] if x["baselineMgrWave"] == x["baselineDepWave"]][:6]
+        for p in [x for x in base["placement"]["pairs"] if x["baselineMgrWave"] == x["baselineDepWave"]][:4]
     )
     s6 = slide_wrap(
-        6, "Zero-Disruption Scheduling Engine",
-        f"Deterministic Deputy Wave-Offsetting Eliminates All {bk['baseConflicts']} Leadership Clashes (SAR {bk['conflictContinuitySavingsM']:.2f}M Saved)",
-        "Assigning every Deputy to the least-loaded wave outside their Manager's wave guarantees unbroken command coverage across 250 units.",
+        6, "Zero-Disruption Scheduling & HR Maturity",
+        f"Deterministic Wave-Offsetting Eliminates {bk['baseConflicts']} Clashes & Lifts HR Ops Maturity",
+        "Balancing Manager/Deputy attendance alongside Harvey-scored LMS governance controls across 250 leadership units.",
         f"""
-        <div class="two-col" style="grid-template-columns:1.1fr 0.9fr;">
-          <div class="chart-card">{svg_wave_comparison(base, raw)}</div>
-          <div>
+        <div class="two-col" style="grid-template-columns:1.05fr 1fr;">
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="chart-card">{svg_wave_comparison(base, raw)}</div>
             <table>
-              <thead><tr><th>Unit</th><th>Region</th><th>Mgr Wave</th><th>Raw Dep</th><th>Solved Dep</th></tr></thead>
+              <thead><tr><th>Unit</th><th>Region</th><th>Mgr</th><th>Baseline</th><th>Solved</th></tr></thead>
               <tbody>{pair_rows}</tbody>
             </table>
-            <div class="callout" style="margin-top:10px;">
-              <strong>Workload Balance:</strong> Balanced cohort distribution across Waves 1–4 avoids peak-wave classroom bottlenecks (~125 seats/wave).
+          </div>
+          <div class="chart-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <strong style="color:#0F172A;font-size:13.5px;display:block;margin-bottom:8px;">HR Ops Governance Maturity (Harvey Balls)</strong>
+              <table>
+                <thead><tr><th>HR Control Lever</th><th style="text-align:center;">Baseline</th><th style="text-align:center;">Target</th><th>Audit Proof</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Pre-Retirement Cert Gate</strong></td><td style="text-align:center;">{svg_harvey(25, 16, '#B91C1C')}</td><td style="text-align:center;">{svg_harvey(100, 16, '#047857')}</td><td>LMS cutoff vs. 36m exit roster</td></tr>
+                  <tr><td><strong>Zero-Clash Wave Solver</strong></td><td style="text-align:center;">{svg_harvey(25, 16, '#B91C1C')}</td><td style="text-align:center;">{svg_harvey(100, 16, '#047857')}</td><td>0 overlapping Mgr/Dep pairs</td></tr>
+                  <tr><td><strong>Nitaqat Band Telemetry</strong></td><td style="text-align:center;">{svg_harvey(50, 16, '#92400E')}</td><td style="text-align:center;">{svg_harvey(75, 16, '#1D4ED8')}</td><td>Monthly Saudi hiring delta feed</td></tr>
+                  <tr><td><strong>LMS Productivity ROI Audit</strong></td><td style="text-align:center;">{svg_harvey(50, 16, '#92400E')}</td><td style="text-align:center;">{svg_harvey(75, 16, '#1D4ED8')}</td><td>Post-cohort uplift telemetry</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="mini-note" style="margin-top:10px;">
+              <strong>Harvey Legend:</strong> {svg_harvey(100, 13, '#047857')} Full Auto · {svg_harvey(75, 13, '#1D4ED8')} Target Scale · {svg_harvey(50, 13, '#92400E')} Partial · {svg_harvey(25, 13, '#B91C1C')} Manual Gap
             </div>
           </div>
         </div>
@@ -323,12 +538,13 @@ def build_deck():
         """
     )
 
-    # Slide 9: 90-Day HR Ops Roadmap
+    # Slide 9: 90-Day HR Ops Chevron Roadmap
     s9 = slide_wrap(
-        9, "90-Day Execution Roadmap",
-        "Three 30-Day Waves Institutionalize Policy Gates Without Operational Disruption",
+        9, "90-Day Execution Roadmap · 3 Waves",
+        "Three 30-Day Chevron Waves Institutionalize Policy Gates Without Operational Disruption",
         "Rapid quick-wins in Days 1–30 fund targeted localization and succession academies through Day 90.",
         f"""
+        {svg_chevrons()}
         <div class="grid-3">
           <div class="road">
             <div class="rw">Days 1–30 · Stabilize</div>
@@ -396,8 +612,8 @@ def build_deck():
   }}
   .slide:last-child {{ page-break-after: auto; }}
   .cover {{ padding: 0; background: #0F172A; color: #fff; }}
-  .cover-bg {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.45; }}
-  .cover-veil {{ position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.86) 58%, rgba(29,78,216,0.52) 100%); }}
+  .cover-bg {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.62; }}
+  .cover-veil {{ position: absolute; inset: 0; background: linear-gradient(100deg, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.68) 54%, rgba(29,78,216,0.28) 100%); }}
   .cover-inner {{ position: relative; z-index: 2; padding: 54px 62px 42px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }}
   .pill {{ display: inline-block; width: fit-content; padding: 6px 14px; border-radius: 999px; background: rgba(29,78,216,0.28); border: 1px solid rgba(147,197,253,0.45); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #DBEAFE; }}
   .cover h1 {{ font-size: 48px; line-height: 1.12; margin: 10px 0 12px; font-weight: 800; letter-spacing: -0.02em; }}

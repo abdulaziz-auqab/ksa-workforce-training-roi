@@ -157,8 +157,148 @@
       if (i > 0) svg.push('<text x="' + x.toFixed(1) + '" y="' + (y - 11).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--s-ink)">' + pt.cnt + '</text>');
     });
     svg.push('<rect x="' + (W - padR + 6) + '" y="' + (yp(k.retire36m) - 12).toFixed(1) + '" width="62" height="24" rx="12" fill="#92400E"/><text x="' + (W - padR + 37) + '" y="' + (yp(k.retire36m) + 4).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">' + k.avoidedRetireWasteM.toFixed(1) + 'M</text>');
+
+    // TradingView-style crosshair scrubber
+    svg.push('<g class="xhair" style="opacity:0;pointer-events:none;">' +
+      '<line class="xh-line" x1="0" y1="' + padT + '" x2="0" y2="' + (padT + ch) + '" stroke="var(--s-ink)" stroke-dasharray="4,3" stroke-opacity="0.55"/>' +
+      '<circle class="xh-dot" cx="0" cy="0" r="6" fill="#92400E" stroke="#FFFFFF" stroke-width="2"/>' +
+    '</g>');
+    svg.push('<rect class="xh-hit" x="' + padL + '" y="' + padT + '" width="' + cw + '" height="' + ch + '" fill="transparent" style="cursor:crosshair;"/>');
     svg.push('</svg>');
     container.innerHTML = svg.join('');
+
+    var hit = container.querySelector('.xh-hit'), xg = container.querySelector('.xhair'), xLine = container.querySelector('.xh-line'), dot = container.querySelector('.xh-dot'), svgEl = container.querySelector('svg');
+    if (hit && svgEl) {
+      hit.addEventListener('mousemove', function (ev) {
+        var r = svgEl.getBoundingClientRect();
+        var mx = ((ev.clientX - r.left) / r.width) * W;
+        var ratio = Math.max(0, Math.min(1, (mx - padL) / cw));
+        var idx = Math.round(ratio * (pts.length - 1));
+        var px = xp(idx), py = yp(pts[idx].cnt);
+        xg.style.opacity = '1';
+        xLine.setAttribute('x1', px.toFixed(1)); xLine.setAttribute('x2', px.toFixed(1));
+        dot.setAttribute('cx', px.toFixed(1)); dot.setAttribute('cy', py.toFixed(1));
+        showTooltip(ev, '<strong>' + esc(pts[idx].m) + ' Cutoff Horizon</strong><br>Exiting Staff: ' + pts[idx].cnt + ' HC<br>Redirected Spend: SAR ' + pts[idx].w.toFixed(2) + 'M');
+      });
+      hit.addEventListener('mouseleave', function () { xg.style.opacity = '0'; hideTooltip(); });
+    }
+  }
+
+  function renderWorkforceSankey(container, model, allRegions, lang, activeBand, onSelectBand) {
+    if (!container) return;
+    var regs = allRegions || model.regions || [];
+    var cut = model.simParams ? model.simParams.retireCutoffMonths : 36;
+    var bandOrder = [
+      { key: 'Platinum', en: 'Platinum (75%+)', ar: 'بلاتيني (75%+)', col: '#047857' },
+      { key: 'High Green', en: 'High Green (68–74%)', ar: 'أخضر مرتفع (68–74%)', col: '#1D4ED8' },
+      { key: 'Mid Green', en: 'Mid Green (60–67%)', ar: 'أخضر متوسط (60–67%)', col: '#92400E' },
+      { key: 'Low Green', en: 'Low Green (<60%)', ar: 'أخضر منخفض (<60%)', col: '#B91C1C' }
+    ];
+    var bData = [];
+    bandOrder.forEach(function (bd) {
+      var list = regs.filter(function (r) { return r.nitaqatBand === bd.key; });
+      if (!list.length) return;
+      var bud = 0, waste = 0, hc = 0;
+      list.forEach(function (r) {
+        bud += r.trainingBudgetM;
+        hc += r.headcount;
+        waste += (cut === 12 ? r.retireWaste12mM : (cut === 24 ? r.retireWaste24mM : r.retireWaste36mM));
+      });
+      var act = Math.max(0, bud - waste);
+      bData.push({ key: bd.key, col: bd.col, label: lang === 'ar' ? bd.ar : bd.en, bud: bud, act: act, waste: waste, hc: hc });
+    });
+
+    var totBud = Math.max(1, bData.reduce(function (s, b) { return s + b.bud; }, 0));
+    var totAct = bData.reduce(function (s, b) { return s + b.act; }, 0);
+    var totWaste = bData.reduce(function (s, b) { return s + b.waste; }, 0);
+
+    var W = 920, H = 290, lx = 185, mx = 455, rx = 720, nw = 20;
+    var scale = 188 / totBud;
+
+    var bPos = {}, cy = 22;
+    bData.forEach(function (b) {
+      var bh = Math.max(22, b.bud * scale);
+      bPos[b.key] = { y: cy, h: bh, cur: cy, b: b };
+      cy += bh + 16;
+    });
+
+    var midNodes = [
+      { key: 'act', label: lang === 'ar' ? 'تدريب الموظفين النشطين' : 'Active Talent Training', val: totAct, col: '#1D4ED8' },
+      { key: 'waste', label: lang === 'ar' ? 'أفق التقاعد المضبوط' : 'Pre-Retirement Gated', val: totWaste, col: '#92400E' }
+    ];
+    var mPos = {}, cyM = 28;
+    midNodes.forEach(function (m) {
+      var bh = Math.max(22, m.val * scale);
+      mPos[m.key] = { y: cyM, h: bh, inCur: cyM, outCur: cyM, m: m };
+      cyM += bh + 28;
+    });
+
+    var outNodes = [
+      { key: 'opt', label: lang === 'ar' ? 'ميزانية التطوير المحسَّنة' : 'Optimized Upskilling Pool', val: totAct, col: '#1D4ED8' },
+      { key: 'redir', label: lang === 'ar' ? 'توجيه لنقل المعرفة' : 'Redirected Handover Pool', val: totWaste, col: '#047857' }
+    ];
+    var oPos = {}, cyO = 28;
+    outNodes.forEach(function (o) {
+      var bh = Math.max(22, o.val * scale);
+      oPos[o.key] = { y: cyO, h: bh, cur: cyO, o: o };
+      cyO += bh + 28;
+    });
+
+    function ribbon(x0, y0, h0, x1, y1, h1, col, op) {
+      var mx1 = x0 + (x1 - x0) * 0.45, mx2 = x1 - (x1 - x0) * 0.45;
+      return '<path d="M' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' C' + mx1.toFixed(1) + ',' + y0.toFixed(1) + ' ' + mx2.toFixed(1) + ',' + y1.toFixed(1) + ' ' + x1.toFixed(1) + ',' + y1.toFixed(1) +
+        ' L' + x1.toFixed(1) + ',' + (y1 + h1).toFixed(1) + ' C' + mx2.toFixed(1) + ',' + (y1 + h1).toFixed(1) + ' ' + mx1.toFixed(1) + ',' + (y0 + h0).toFixed(1) + ' ' + x0.toFixed(1) + ',' + (y0 + h0).toFixed(1) + ' Z" fill="' + col + '" fill-opacity="' + op + '"/>';
+    }
+
+    var svg = [svgOpen(W, H, 'Training Budget & Nitaqat Flow Sankey')];
+    bData.forEach(function (b) {
+      var bp = bPos[b.key], isDim = activeBand && activeBand !== 'ALL' && activeBand !== b.key;
+      var op = isDim ? 0.14 : 0.34;
+      [['act', b.act, '#1D4ED8'], ['waste', b.waste, '#92400E']].forEach(function (seg) {
+        if (seg[1] <= 0.05) return;
+        var mp = mPos[seg[0]], rh = Math.max(2.5, seg[1] * scale);
+        svg.push(ribbon(lx + nw, bp.cur, rh, mx, mp.inCur, rh, seg[2], op));
+        bp.cur += rh; mp.inCur += rh;
+      });
+    });
+
+    [['act', 'opt', '#1D4ED8'], ['waste', 'redir', '#047857']].forEach(function (pair) {
+      var mp = mPos[pair[0]], op = oPos[pair[1]];
+      svg.push(ribbon(mx + nw, mp.outCur, mp.h, rx, op.cur, op.h, pair[2], 0.34));
+    });
+
+    bData.forEach(function (b) {
+      var bp = bPos[b.key], isAct = activeBand === b.key;
+      svg.push('<g class="sk-band" data-band="' + esc(b.key) + '" tabindex="0" role="button" style="cursor:pointer;">');
+      svg.push('<rect x="' + lx + '" y="' + bp.y.toFixed(1) + '" width="' + nw + '" height="' + bp.h.toFixed(1) + '" rx="4" fill="' + b.col + '"' + (isAct ? ' stroke="var(--s-ink)" stroke-width="2.5"' : '') + '/>');
+      svg.push('<text x="' + (lx - 10) + '" y="' + (bp.y + bp.h / 2 - 2).toFixed(1) + '" text-anchor="end" font-size="12" font-weight="700" fill="var(--s-ink)">' + esc(b.label) + '</text>');
+      svg.push('<text x="' + (lx - 10) + '" y="' + (bp.y + bp.h / 2 + 14).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--s-muted)">SAR ' + b.bud.toFixed(1) + 'M (' + b.hc + ')</text>');
+      svg.push('</g>');
+    });
+
+    midNodes.forEach(function (m) {
+      var mp = mPos[m.key], my = mp.y + mp.h / 2;
+      svg.push('<rect x="' + mx + '" y="' + mp.y.toFixed(1) + '" width="' + nw + '" height="' + mp.h.toFixed(1) + '" rx="4" fill="' + m.col + '"/>');
+      svg.push('<rect x="' + (mx + nw / 2 - 90) + '" y="' + (my - 18).toFixed(1) + '" width="180" height="36" rx="6" fill="var(--s-surface)" fill-opacity="0.95" stroke="var(--s-border-strong)"/>');
+      svg.push('<text x="' + (mx + nw / 2) + '" y="' + (my - 3).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--s-ink)">' + esc(m.label) + '</text>');
+      svg.push('<text x="' + (mx + nw / 2) + '" y="' + (my + 13).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--s-muted)">SAR ' + m.val.toFixed(1) + 'M (' + Math.round((m.val / totBud) * 100) + '%)</text>');
+    });
+
+    outNodes.forEach(function (o) {
+      var op = oPos[o.key], oy = op.y + op.h / 2;
+      svg.push('<rect x="' + rx + '" y="' + op.y.toFixed(1) + '" width="' + nw + '" height="' + op.h.toFixed(1) + '" rx="4" fill="' + o.col + '"/>');
+      svg.push('<text x="' + (rx + nw + 10) + '" y="' + (oy - 2).toFixed(1) + '" text-anchor="start" font-size="12" font-weight="700" fill="var(--s-ink)">' + esc(o.label) + '</text>');
+      svg.push('<text x="' + (rx + nw + 10) + '" y="' + (oy + 14).toFixed(1) + '" text-anchor="start" font-size="12" font-weight="700" fill="' + (o.key === 'redir' ? 'var(--s-accent)' : 'var(--s-brand)') + '">SAR ' + o.val.toFixed(1) + 'M (' + Math.round((o.val / totBud) * 100) + '%)</text>');
+    });
+
+    svg.push('</svg>');
+    container.innerHTML = svg.join('');
+    if (onSelectBand) {
+      container.querySelectorAll('.sk-band').forEach(function (el) {
+        el.addEventListener('click', function () { onSelectBand(el.getAttribute('data-band')); });
+        el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSelectBand(el.getAttribute('data-band')); } });
+      });
+    }
   }
 
   function renderFamilyMatrix(container, model, lang) {
@@ -208,6 +348,7 @@
     renderNitaqatGauge: renderNitaqatGauge,
     renderRetireCliff: renderRetireCliff,
     renderFamilyMatrix: renderFamilyMatrix,
-    renderNitaqatBars: renderNitaqatBars
+    renderNitaqatBars: renderNitaqatBars,
+    renderWorkforceSankey: renderWorkforceSankey
   };
 }(typeof self !== 'undefined' ? self : this));

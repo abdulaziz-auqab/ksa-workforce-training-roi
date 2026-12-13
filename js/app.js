@@ -21,7 +21,17 @@
     R01: 'الرياض', R02: 'الدمام', R03: 'جدة', R04: 'مكة', R05: 'بريدة',
     R06: 'المدينة المنورة', R07: 'أبها', R08: 'تبوك', R09: 'حائل', R10: 'جيزان'
   };
-  var earthHero = null;
+  var earthHero = null, presentIdx = 0;
+  var ACADEMY_ARCS = [
+    { from: [24.7136, 46.6753], to: [26.3260, 43.9750], col: '#60A5FA' },
+    { from: [24.7136, 46.6753], to: [27.5114, 41.7208], col: '#60A5FA' },
+    { from: [24.7136, 46.6753], to: [26.4207, 50.0888], col: '#34D399' },
+    { from: [21.4858, 39.1925], to: [21.3891, 39.8579], col: '#60A5FA' },
+    { from: [21.4858, 39.1925], to: [24.5247, 39.5692], col: '#60A5FA' },
+    { from: [21.4858, 39.1925], to: [28.3835, 36.5662], col: '#34D399' },
+    { from: [21.4858, 39.1925], to: [18.2164, 42.5053], col: '#34D399' },
+    { from: [21.4858, 39.1925], to: [16.8892, 42.5511], col: '#60A5FA' }
+  ];
 
   function t(k) { return I18n.t(state.lang, k); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -46,15 +56,30 @@
     });
   }
 
+  function drawAcademyArcs(proj, w, h) {
+    var svg = document.getElementById('academyArcsSvg');
+    if (!svg || !proj) return;
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    var out = ['<defs><filter id="acGlow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'];
+    ACADEMY_ARCS.forEach(function (arc) {
+      var a = proj(arc.from[0], arc.from[1]), b = proj(arc.to[0], arc.to[1]);
+      if (!a || !b || a.z < 0.08 || b.z < 0.08) return;
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.hypot(b.x - a.x, b.y - a.y) * 0.22;
+      out.push('<path d="M' + a.x.toFixed(1) + ',' + a.y.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + b.x.toFixed(1) + ',' + b.y.toFixed(1) + '" fill="none" stroke="' + arc.col + '" stroke-width="2" stroke-opacity="0.82" filter="url(#acGlow)"/>');
+    });
+    svg.innerHTML = out.join('');
+  }
+
   function initGlobe(model) {
     var host = document.getElementById('earthGlobe');
     if (!host || !root.EarthHero) return;
     earthHero = root.EarthHero.create(host, {
       assets: 'assets/earth/',
-      view: 'header', mode: 'live', border: true, cities: 'major',
+      view: 'ksa', mode: 'day', border: true, cities: 'major',
       labels: true, drag: true, wheel: false, intro: 'subtle', pulse: true,
       poster: 'assets/hero-workforce-riyadh.jpg',
       events: buildGlobeEvents(model),
+      onProject: drawAcademyArcs,
       onEvent: function (ev) {
         if (!ev) return;
         state.filters.regionId = state.filters.regionId === ev.id ? 'ALL' : ev.id;
@@ -63,7 +88,10 @@
         renderAll();
       }
     });
-    if (!earthHero || !earthHero.ok) earthHero = null;
+    if (!earthHero || !earthHero.ok) { earthHero = null; return; }
+    earthHero.fly(function (w, h) {
+      return { lat: 24.2, lon: 44.6, r: Math.max(w, h) * 0.56, cx: w * 0.50, cy: h * 0.54 };
+    }, 0);
   }
 
   function sparkSvg(vals, strokeCol) {
@@ -141,7 +169,7 @@
         if (earthHero && REGION_CITIES[rid]) {
           earthHero.go(REGION_CITIES[rid]);
           earthHero.select(rid);
-          document.querySelector('.globe-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          document.querySelector('.orbital-hero').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       });
     });
@@ -233,6 +261,13 @@
     var model = Engine.computeWorkforce(data, state.filters, state.sim);
     document.getElementById('answerText').textContent = field(model, 'headline');
     renderKpis(model);
+    if (Charts.renderWorkforceSankey) {
+      Charts.renderWorkforceSankey(document.getElementById('workforceSankeyChart'), model, data.regions, state.lang, state.filters.band, function (band) {
+        state.filters.band = state.filters.band === band ? 'ALL' : band;
+        document.getElementById('filterBand').value = state.filters.band;
+        renderAll();
+      });
+    }
     Charts.renderWaterfall(document.getElementById('waterfallChart'), model, state.lang);
     Charts.renderWaveLoads(document.getElementById('waveLoadsChart'), model, state.lang);
     Charts.renderNitaqatGauge(document.getElementById('nitaqatGaugeChart'), model);
@@ -247,6 +282,82 @@
     if (earthHero) earthHero.setEvents(buildGlobeEvents(model));
     document.querySelectorAll('.cutoff-btn').forEach(function (b) { b.classList.toggle('active-pill', Number(b.getAttribute('data-cutoff')) === state.sim.retireCutoffMonths); });
     if (root.WorkforceMotion) root.WorkforceMotion.animateChartBars(document.getElementById('tab-overview'));
+    if (root.gsap && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      document.querySelectorAll('#kpiGrid .kpi-num').forEach(function (el) {
+        var txt = el.textContent || '', m = txt.match(/([\d.]+)/);
+        if (!m) return;
+        var tgt = parseFloat(m[1]), obj = { v: 0 };
+        root.gsap.to(obj, { v: tgt, duration: 0.5, ease: 'power2.out', onUpdate: function () { el.textContent = txt.replace(m[1], obj.v.toFixed(txt.indexOf('.') >= 0 ? 1 : 0)); } });
+      });
+    }
+  }
+
+  function renderPresentSlide(idx) {
+    var model = Engine.computeWorkforce(data, state.filters, state.sim), k = model.kpis;
+    var stage = document.getElementById('presentStage');
+    var activeRet = state.sim.retireCutoffMonths === 12 ? k.retire12m : (state.sim.retireCutoffMonths === 24 ? k.retire24m : k.retire36m);
+    var slides = [
+      {
+        topic: '01 · Answer-First HR Ops Brief',
+        title: k.baseConflicts + '→' + k.postConflicts + ' Clashes & SAR ' + k.totalEconomicBenefitM.toFixed(1) + 'M Training ROI Impact',
+        sub: field(model, 'headline'),
+        render: function (el) {
+          el.innerHTML = '<div class="flash-grid" style="margin:8px 0 16px;">' +
+            '<div class="flash-box"><div class="kpi-label">' + esc(t('kpiWorkforce')) + '</div><div class="kpi-num num sapphire">' + k.saudiPct + '%</div></div>' +
+            '<div class="flash-box"><div class="kpi-label">' + esc(t('kpiRetire')) + '</div><div class="kpi-num num amber">' + activeRet + '</div></div>' +
+            '<div class="flash-box"><div class="kpi-label">' + esc(t('kpiAvoided')) + '</div><div class="kpi-num num emerald">SAR ' + k.avoidedRetireWasteM.toFixed(1) + 'M</div></div>' +
+            '<div class="flash-box"><div class="kpi-label">' + esc(t('kpiRoi')) + '</div><div class="kpi-num num emerald">SAR ' + k.totalEconomicBenefitM.toFixed(1) + 'M</div></div></div>' +
+            '<div id="presChart0" class="chart-box"></div>';
+          Charts.renderWaterfall(document.getElementById('presChart0'), model, state.lang);
+        }
+      },
+      {
+        topic: '02 · End-to-End Budget & Nitaqat Sankey',
+        title: 'Training Budget Flow Across Nitaqat Bands',
+        sub: 'Separating active upskilling spend from gated pre-retirement cohorts into knowledge handover.',
+        render: function (el) { el.innerHTML = '<div id="presChart1" class="chart-box"></div>'; Charts.renderWorkforceSankey(document.getElementById('presChart1'), model, data.regions, state.lang, state.filters.band, null); }
+      },
+      {
+        topic: '03 · Conflict-Free Wave Distribution',
+        title: 'Staggered Manager/Deputy Training Across 250 Units',
+        sub: 'Balancing ~125 seats per wave while guaranteeing 0 dual leadership absences.',
+        render: function (el) { el.innerHTML = '<div id="presChart2" class="chart-box"></div>'; Charts.renderWaveLoads(document.getElementById('presChart2'), model, state.lang); }
+      },
+      {
+        topic: '04 · Nitaqat Saudization Speedometer',
+        title: 'Portfolio Saudization Benchmark (' + k.saudiPct + '% · ' + k.overallBand + ')',
+        sub: 'Progress toward 75%+ Platinum parity across 5,000 synthetic staff.',
+        render: function (el) { el.innerHTML = '<div id="presChart3" class="chart-box"></div>'; Charts.renderNitaqatGauge(document.getElementById('presChart3'), model); }
+      },
+      {
+        topic: '05 · 36-Month Retirement Cliff',
+        title: 'Pre-Retirement Exposure & Avoidable Certification Spend',
+        sub: 'Cumulative exit horizon across 12m, 24m, and 36m cutoff windows.',
+        render: function (el) { el.innerHTML = '<div id="presChart4" class="chart-box"></div>'; Charts.renderRetireCliff(document.getElementById('presChart4'), model); }
+      },
+      {
+        topic: '06 · 10-Region Nitaqat Compliance',
+        title: 'Targeted Hiring Priority Across 10 KSA Regions',
+        sub: 'Directing Saudi localization intake to unlock Platinum band parity.',
+        render: function (el) { el.innerHTML = '<div id="presChart5" class="chart-box"></div>'; Charts.renderNitaqatBars(document.getElementById('presChart5'), model, state.lang); }
+      }
+    ];
+    presentIdx = (idx + slides.length) % slides.length;
+    var s = slides[presentIdx];
+    document.getElementById('presentCounter').textContent = (presentIdx + 1) + ' / ' + slides.length;
+    document.getElementById('presentTopic').textContent = s.topic;
+    stage.innerHTML = '<h2 class="present-title">' + esc(s.title) + '</h2><p class="present-sub">' + esc(s.sub) + '</p><div id="presentBody"></div>';
+    s.render(document.getElementById('presentBody'));
+  }
+
+  function openPresentMode() {
+    document.getElementById('presentModal').classList.add('open');
+    document.getElementById('presentModal').setAttribute('aria-hidden', 'false');
+    renderPresentSlide(0);
+  }
+  function closePresentMode() {
+    document.getElementById('presentModal').classList.remove('open');
+    document.getElementById('presentModal').setAttribute('aria-hidden', 'true');
   }
 
   function syncSliders() {
@@ -285,7 +396,7 @@
     document.getElementById('btnResetFilters').addEventListener('click', function () {
       state.filters = { regionId: 'ALL', band: 'ALL', search: '' };
       document.getElementById('filterRegion').value = 'ALL'; document.getElementById('filterBand').value = 'ALL'; document.getElementById('filterSearch').value = '';
-      if (earthHero) { earthHero.select(null); earthHero.go('header'); }
+      if (earthHero) { earthHero.select(null); earthHero.go('ksa'); }
       renderAll();
     });
     document.getElementById('slSaudi').addEventListener('input', function (e) { state.sim.saudiTargetPct = Number(e.target.value); renderAll(); });
@@ -302,7 +413,19 @@
       });
     });
     document.getElementById('btnFlashReport').addEventListener('click', openFlashReport);
+    document.getElementById('btnPresentMode').addEventListener('click', openPresentMode);
+    document.getElementById('btnPresPrev').addEventListener('click', function () { renderPresentSlide(presentIdx - 1); });
+    document.getElementById('btnPresNext').addEventListener('click', function () { renderPresentSlide(presentIdx + 1); });
+    document.getElementById('btnPresClose').addEventListener('click', closePresentMode);
+    document.addEventListener('keydown', function (ev) {
+      var m = document.getElementById('presentModal');
+      if (!m || !m.classList.contains('open')) return;
+      if (ev.key === 'Escape') closePresentMode();
+      else if (ev.key === 'ArrowRight') renderPresentSlide(presentIdx + 1);
+      else if (ev.key === 'ArrowLeft') renderPresentSlide(presentIdx - 1);
+    });
     document.getElementById('flashModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.classList.remove('open'); });
+    document.getElementById('presentModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) closePresentMode(); });
   }
 
   applyTheme(state.theme);

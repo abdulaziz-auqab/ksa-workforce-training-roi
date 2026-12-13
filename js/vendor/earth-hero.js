@@ -623,6 +623,7 @@ void main(){float d=length(gl_PointCoord-.5);float a=(1.-smoothstep(.3,.5,d))*vA
       if (ready && linked(G) && linked(Pt)) draw();
       else if (ready) { request(); return; }
       placeEvents();
+      if (opts.onProject) opts.onProject(project, W, H);
       pickLayers();
       if (moving) request();
     }

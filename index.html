@@ -15,17 +15,23 @@
 <body>
   <a class="skip-link" href="#mainContent" data-i18n="skipToMain">Skip to main content</a>
 
-  <header class="topbar">
-    <div class="topbar-inner">
+  <header class="orbital-hero" aria-label="Interactive 3D KSA Workforce Network">
+    <div id="earthGlobe"></div>
+    <svg id="academyArcsSvg" class="ea-arcs" aria-hidden="true"></svg>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-nav">
       <div class="brand">
         <div class="brand-top">
           <h1 class="brand-title" id="appTitle">KSA Workforce Planning, HR Ops &amp; Training ROI Analytics</h1>
           <span class="pill-badge" id="syntheticBadge">Illustrative / Synthetic KSA Dataset</span>
         </div>
-        <p class="brand-sub" id="appSubtitle">5,000-Employee Nitaqat Saudization Tracker, 3-Year Retirement Cliff &amp; Conflict-Free Training Placement</p>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn btn-primary" id="btnFlashReport">
+        <button type="button" class="btn btn-primary" id="btnPresentMode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span data-i18n="btnPresentMode">Present Deck</span>
+        </button>
+        <button type="button" class="btn btn-outline-light" id="btnFlashReport">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           <span data-i18n="btnFlashReport">HR &amp; OD Executive Brief</span>
         </button>
@@ -35,6 +41,15 @@
         </a>
         <button type="button" class="btn btn-outline-light" id="btnThemeToggle">Dark Mode</button>
         <button type="button" class="btn btn-outline-light" id="btnLangToggle">العربية</button>
+      </div>
+    </div>
+    <div class="hero-bottom">
+      <p class="hero-sub" id="appSubtitle">5,000-Employee Nitaqat Saudization Tracker, 3-Year Retirement Cliff &amp; Conflict-Free Training Placement</p>
+      <div class="globe-controls">
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnViewKsa" data-i18n="viewKsa">Zoom KSA</button>
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnViewHeader" data-i18n="viewHorizon">KSA Horizon</button>
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnViewGlobe" data-i18n="viewGlobe">Full Globe</button>
+        <span class="globe-attrib" data-i18n="globeAttribution">WebGL2 KSA Satellite Atlas · NASA Blue Marble · Natural Earth · OpenStreetMap (ODbL)</span>
       </div>
     </div>
   </header>
@@ -55,21 +70,6 @@
   </div>
 
   <main class="container" id="mainContent">
-    <section class="globe-stage" aria-label="Interactive 3D KSA Workforce Network">
-      <div id="earthGlobe"></div>
-      <div class="globe-overlay-top">
-        <div class="globe-caption">
-          <h2 data-i18n="globeTitle">3D KSA Workforce &amp; Academies Map (10 Regions)</h2>
-          <p data-i18n="globeSub">Click any regional city pin to filter Nitaqat compliance, retirement cliff, and conflict-free placements.</p>
-        </div>
-        <div class="globe-controls">
-          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewHeader" data-i18n="viewHorizon">KSA Horizon</button>
-          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewKsa" data-i18n="viewKsa">Zoom KSA</button>
-          <button type="button" class="btn btn-outline-light btn-sm" id="btnViewGlobe" data-i18n="viewGlobe">Full Globe</button>
-        </div>
-      </div>
-      <div class="globe-foot" data-i18n="globeAttribution">WebGL2 Globe · NASA Blue/Black Marble · Natural Earth · OpenStreetMap (ODbL)</div>
-    </section>
 
     <section class="answer-banner">
       <div class="answer-kicker" data-i18n="answerFirstLabel">ANSWER-FIRST WORKFORCE &amp; TRAINING BRIEF</div>
@@ -105,6 +105,15 @@
     </nav>
 
     <section class="tab-panel active" id="tab-overview">
+      <div class="card">
+        <div class="card-head">
+          <div><h2 class="card-title" data-i18n="secSankey">End-to-End Training Budget &amp; Nitaqat Flow Sankey</h2><p class="card-sub" data-i18n="secSankeySub"></p></div>
+          <span class="badge badge-sapphire" data-i18n="sankeyFilterPill">Interactive band filter</span>
+        </div>
+        <div class="chart-box" id="workforceSankeyChart"></div>
+        <div class="card-foot"><span data-i18n="chartSrcNote">Source: Workforce Engine Model · Last updated 2026-12-13</span><span data-i18n="unitSarM">Unit: SAR Millions</span></div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <div class="card-head"><div><h2 class="card-title" data-i18n="secWaterfall"></h2><p class="card-sub" data-i18n="secWaterfallSub"></p></div></div>
@@ -225,6 +234,21 @@
   </footer>
 
   <div class="modal-backdrop" id="flashModal"><div class="modal-card" id="flashModalContent"></div></div>
+  <div class="present-backdrop" id="presentModal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Live Presentation Mode">
+    <div class="present-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="pill-badge" id="presentCounter">1 / 6</span>
+        <span style="font-size:var(--p-fs-sm);font-weight:600;" id="presentTopic">HR Ops &amp; Training ROI (Live Interactive Mode)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnPresPrev">← Prev</button>
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnPresNext">Next →</button>
+        <a class="btn btn-primary btn-sm" href="docs/KSA_Workforce_Training_ROI_Deck.pdf" target="_blank" rel="noopener">10-Slide HR ROI Deck (PDF)</a>
+        <button type="button" class="btn btn-outline-light btn-sm" id="btnPresClose">Close (Esc)</button>
+      </div>
+    </div>
+    <div class="present-stage" id="presentStage"></div>
+  </div>
   <div class="chart-tooltip" id="chartTooltip" role="tooltip" aria-hidden="true"></div>
 
   <script src="js/vendor/gsap.min.js"></script>
