@@ -163,8 +163,9 @@
       { key: 'totalValue', type: 'final', start: 0, end: totalEconomicBenefitM, value: totalEconomicBenefitM }
     ];
 
+    var overallBandAr = overallBand === 'Platinum' ? 'بلاتيني' : (overallBand === 'High Green' ? 'أخضر مرتفع' : (overallBand === 'Mid Green' ? 'أخضر متوسط' : 'أخضر منخفض'));
     var headlineEn = 'Executive Conclusion: Across ' + headcount.toLocaleString('en-US') + ' synthetic employees (' + saudiPct + '% Saudization · ' + overallBand + '), gating ' + (retireCutoffMonths === 12 ? ret12 : (retireCutoffMonths === 24 ? ret24 : ret36)) + ' retiring staff avoids SAR ' + avoidedRetireWasteM.toFixed(1) + 'M in wasted training, while conflict-free placement eliminates ' + placement.resolvedCount + ' of ' + placement.baseConflicts + ' unit leadership clashes — generating SAR ' + totalEconomicBenefitM.toFixed(1) + 'M total ROI impact.';
-    var headlineAr = 'الخلاصة التنفيذية: عبر ' + headcount.toLocaleString('en-US') + ' موظف استرشادي (سعودة ' + saudiPct + '% · ' + overallBand + ')، يمنع ضبط تأهيل المقبلين على التقاعد هدراً بقيمة ' + avoidedRetireWasteM.toFixed(1) + ' مليون ريال، كما تحسم الجدولة الذكية ' + placement.resolvedCount + ' من أصل ' + placement.baseConflicts + ' تعارضاً قيادياً — بعائد إجمالي قدره ' + totalEconomicBenefitM.toFixed(1) + ' مليون ريال.';
+    var headlineAr = 'الخلاصة التنفيذية: عبر ' + headcount.toLocaleString('en-US') + ' موظف استرشادي (سعودة ' + saudiPct + '% · ' + overallBandAr + ')، يمنع ضبط تأهيل المقبلين على التقاعد هدراً بقيمة ' + avoidedRetireWasteM.toFixed(1) + ' مليون ريال، كما تحسم الجدولة الذكية ' + placement.resolvedCount + ' من أصل ' + placement.baseConflicts + ' تعارضاً قيادياً — بعائد إجمالي قدره ' + totalEconomicBenefitM.toFixed(1) + ' مليون ريال.';
 
     return {
       regions: regionsEnriched,
